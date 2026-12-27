@@ -9,7 +9,7 @@ export const STORAGE_KEY = 'lg-tv-key';
 
 // LG's standard signed sample manifest (same one lgtv2 / Home Assistant use).
 // The signed block must stay byte-identical in content or the TV rejects it.
-const MANIFEST = {
+export const MANIFEST = {
   manifestVersion: 1,
   appVersion: '1.1',
   signed: {
@@ -101,18 +101,20 @@ export class LGTV {
   async connect(ip) {
     const urls = [`ws://${ip}:3000`, `wss://${ip}:3001`];
     let lastErr = null;
+    const errors = [];
     for (let i = 0; i < urls.length; i++) {
       this._suppressError = i < urls.length - 1; // only surface final failure
       try {
         return await this._connectOnce(ip, urls[i]);
       } catch (e) {
         lastErr = e;
+        errors.push(e.message);
         // If TV showed pairing prompt / rejected pairing, don't retry on wss.
         if (/pairing|403|reject/i.test(e.message)) break;
       }
     }
     this._suppressError = false;
-    this.onState('error', { ip, message: lastErr ? lastErr.message : 'Connect failed' });
+    this.onState('error', { ip, message: errors.join('  |  ') || 'Connect failed' });
     throw lastErr || new Error('Connect failed');
   }
 
@@ -152,7 +154,7 @@ export class LGTV {
 
       let ws;
       try {
-        ws = new WebSocket(url);
+        ws = new WebSocket(url, null, { headers: { Origin: 'null' } }); // TV closes 1008 'invalid origin' unless Origin is 'null'
       } catch (e) {
         fail(new Error('Invalid TV IP address'));
         return;
@@ -252,8 +254,9 @@ export class LGTV {
         this._rejectAll(new Error('TV disconnected'));
         if (!settled) {
           const code = event && event.code ? ` code ${event.code}` : '';
+          const reason = event && event.reason ? ` "${event.reason}"` : '';
           const stage = opened ? 'register er por bondho' : 'open howar agei bondho';
-          fail(new Error(`${url} — connection bondho (${stage}${code})`));
+          fail(new Error(`${url} — connection bondho (${stage}${code}${reason})`));
         } else if (!this.manualClose && wasConnected) {
           this.onState('disconnected', { ip: this.ip });
         }

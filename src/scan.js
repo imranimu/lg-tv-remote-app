@@ -20,7 +20,7 @@ function probeHost(ip, timeoutMs) {
     };
     const timer = setTimeout(() => finish(false), timeoutMs);
     try {
-      ws = new WebSocket(`ws://${ip}:3000`);
+      ws = new WebSocket(`ws://${ip}:3000`, null, { headers: { Origin: 'null' } });
     } catch (e) {
       finish(false);
       return;
@@ -46,12 +46,12 @@ export async function scanForTVs({ onProgress, onFound } = {}) {
   }
 
   const found = [];
-  const BATCH = 32; // parallel probes
+  const BATCH = 16; // parallel probes (too many at once drops sockets)
   let doneCount = 0;
   for (let i = 0; i < hosts.length; i += BATCH) {
     const batch = hosts.slice(i, i + BATCH);
     const results = await Promise.all(
-      batch.map(async (ip) => ({ ip, ok: await probeHost(ip, 900) }))
+      batch.map(async (ip) => ({ ip, ok: await probeHost(ip, 1400) }))
     );
     results.forEach(({ ip, ok }) => {
       if (ok) {
@@ -65,4 +65,12 @@ export async function scanForTVs({ onProgress, onFound } = {}) {
     // but a second TV may exist — finish the sweep, it is only seconds.
   }
   return { found, phoneIp };
+}
+
+export async function getPhoneIp() {
+  try {
+    return await Network.getIpAddressAsync();
+  } catch (e) {
+    return null;
+  }
 }

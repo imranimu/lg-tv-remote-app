@@ -18,7 +18,8 @@ import * as Haptics from 'expo-haptics';
 
 import { C, GRADIENT } from './src/theme';
 import { LGTV, STORAGE_IP } from './src/lgtv';
-import { scanForTVs } from './src/scan';
+import { scanForTVs, getPhoneIp } from './src/scan';
+import { runDebug, runRegisterDebug } from './src/debug';
 
 const APPS = [
   { id: 'netflix', name: 'Netflix', mark: 'N', colors: ['#e50914', '#7f1d1d'] },
@@ -100,6 +101,9 @@ export default function App() {
   const [scanning, setScanning] = useState(false);
   const [scanPct, setScanPct] = useState(0);
   const [foundTvs, setFoundTvs] = useState([]);
+  const [phoneIp, setPhoneIp] = useState(null);
+  const [debugLines, setDebugLines] = useState([]);
+  const [debugging, setDebugging] = useState(false);
   const toastTimer = useRef(null);
   const volSyncTimer = useRef(null);
   const silentRef = useRef(false);
@@ -204,6 +208,24 @@ export default function App() {
       toast('❌ ' + e.message);
     } finally {
       setScanning(false);
+    }
+  };
+
+  const debug = async () => {
+    if (debugging) return;
+    const ip = ipInput.trim();
+    if (!ip) { toast('Age TV IP ta dao bro'); return; }
+    setDebugging(true);
+    setDebugLines(['Test cholche…']);
+    try {
+      const base = await runDebug(ip);
+      setDebugLines(base);
+      const reg = await runRegisterDebug(ip);
+      setDebugLines(base.concat(reg));
+    } catch (e) {
+      setDebugLines(['Debug error: ' + e.message]);
+    } finally {
+      setDebugging(false);
     }
   };
 
@@ -318,6 +340,11 @@ export default function App() {
             ) : (
               <>
                 <Text style={styles.cardTitle}>CONNECT TO YOUR TV</Text>
+                {!!phoneIp && (
+                  <Text style={[styles.hint, { marginTop: 0, marginBottom: 10 }]}>
+                    📱 Phone IP: {phoneIp}
+                  </Text>
+                )}
                 <View style={styles.connectRow}>
                   <TextInput
                     style={styles.ipInput}
@@ -365,6 +392,18 @@ export default function App() {
                     )}
                   </Pressable>
                 </View>
+                <Pressable onPress={debug} disabled={debugging} style={styles.debugBtn}>
+                  <Text style={styles.debugBtnText}>
+                    {debugging ? 'Test cholche…' : '🔧 Debug test chalao'}
+                  </Text>
+                </Pressable>
+                {debugLines.length > 0 && (
+                  <View style={styles.debugBox}>
+                    {debugLines.map((l, i) => (
+                      <Text key={i} style={styles.debugLine}>{l}</Text>
+                    ))}
+                  </View>
+                )}
                 {scanning && (
                   <Text style={styles.hint}>🔍 Network scan hocche… {scanPct}%</Text>
                 )}
@@ -708,6 +747,13 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(6,182,212,0.12)', borderWidth: 1, borderColor: 'rgba(6,182,212,0.4)',
   },
   scanBtnText: { color: '#a5f3fc', fontWeight: '700', fontSize: 15 },
+  debugBtn: { marginTop: 12, alignSelf: 'flex-start' },
+  debugBtnText: { color: C.muted, fontWeight: '600', fontSize: 13 },
+  debugBox: {
+    marginTop: 10, borderRadius: 12, padding: 12,
+    backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: C.cardBorder,
+  },
+  debugLine: { color: C.text, fontSize: 12.5, lineHeight: 19, fontFamily: 'monospace' },
   chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
   foundChip: {
     borderRadius: 99, paddingHorizontal: 14, paddingVertical: 8,
