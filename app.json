@@ -1,0 +1,41 @@
+{
+  "expo": {
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0b0b14"
+      },
+      "package": "com.imranimu.lgtvremote"
+    },
+    "ios": {
+      "bundleIdentifier": "com.imranimu.lgtvremote",
+      "infoPlist": {
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true
+        },
+        "NSLocalNetworkUsageDescription": "LG TV Remote connects to your LG TV on your local Wi-Fi network."
+      },
+      "supportsTablet": true
+    },
+    "name": "LG TV Remote",
+    "orientation": "portrait",
+    "scheme": "lgtvremote",
+    "slug": "lg-tv-remote",
+    "userInterfaceStyle": "dark",
+    "version": "1.0.0",
+    "web": {
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-status-bar",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ],
+      "expo-font"
+    ]
+  }
+}
